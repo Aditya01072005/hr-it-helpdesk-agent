@@ -1,4 +1,5 @@
 import os
+import sys
 from pathlib import Path
 
 import psycopg
@@ -7,6 +8,11 @@ from mcp.server.fastmcp import FastMCP
 from psycopg.rows import dict_row
 
 ROOT = Path(__file__).resolve().parents[1]
+if __name__ == "__main__":
+    sys.path.insert(0, str(ROOT))
+
+from app.tickets import TicketCreate, TicketResult, current_employee
+
 load_dotenv(ROOT / ".env")
 
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -14,10 +20,22 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 if not DATABASE_URL:
     raise ValueError("DATABASE_URL is missing")
 
-mcp = FastMCP("HR-IT Helpdesk")
+class HelpdeskMCP(FastMCP):
+    async def call_tool(self, name, arguments):
+        # FastMCP can silently discard extra arguments during coercion.
+        if name == "create_ticket" and set(arguments) != set(TicketCreate.model_fields):
+            return {"error": "Invalid ticket request."}
+        if name == "get_ticket_status" and (
+            set(arguments) != {"ticket_id"} or type(arguments["ticket_id"]) is not int
+        ):
+            return {"error": "Invalid ticket request."}
+        return await super().call_tool(name, arguments)
+
+
+mcp = HelpdeskMCP("HR-IT Helpdesk")
 
 # Fixed employee identity for local demonstration
-CURRENT_EMPLOYEE_ID = os.getenv("DEMO_EMPLOYEE_ID", "E102")
+CURRENT_EMPLOYEE_ID = current_employee()
 
 
 def get_connection():
@@ -115,6 +133,48 @@ def get_it_assets(employee_id: str) -> dict:
         "assets": assets,
         "count": len(assets)
     }
+
+
+def get_write_connection():
+    return psycopg.connect(DATABASE_URL, connect_timeout=10, row_factory=dict_row)
+
+
+@mcp.tool()
+def create_ticket(category: str, subject: str, description: str) -> dict:
+    """Create an HR or IT ticket for the current employee."""
+    try:
+        request = TicketCreate(category=category, subject=subject, description=description)
+    except ValueError:
+        return {"error": "Invalid ticket request."}
+    try:
+        with get_write_connection() as conn, conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO helpdesk.tickets (employee_id, category, subject, description)
+                VALUES (%s, %s, %s, %s)
+                RETURNING ticket_id, category, status
+            """, (CURRENT_EMPLOYEE_ID, request.category, request.subject, request.description))
+            return TicketResult.model_validate(cur.fetchone()).model_dump()
+    except Exception:
+        return {"error": "Ticket service unavailable."}
+
+
+@mcp.tool()
+def get_ticket_status(ticket_id: int) -> dict:
+    """Look up a ticket belonging to the current employee."""
+    if type(ticket_id) is not int or not 0 < ticket_id <= 2147483647:
+        return {"error": "Invalid ticket request."}
+    try:
+        with get_connection() as conn, conn.cursor() as cur:
+            cur.execute("""
+                SELECT ticket_id, category, status FROM helpdesk.tickets
+                WHERE ticket_id = %s AND employee_id = %s
+            """, (ticket_id, CURRENT_EMPLOYEE_ID))
+            row = cur.fetchone()
+            if not row:
+                return {"error": "not_found"}
+            return TicketResult.model_validate(row).model_dump()
+    except Exception:
+        return {"error": "Ticket service unavailable."}
 
 
 if __name__ == "__main__":

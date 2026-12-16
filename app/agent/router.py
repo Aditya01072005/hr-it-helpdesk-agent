@@ -60,7 +60,38 @@ POLICY_RULES = (
 )
 
 
+CREATE = re.compile(
+    r"(?:(?:can|could|would) you )?(?:please )?(?:create|open|raise|file|submit) "
+    r"(?:(?:a|an) )?(?:(HR|IT) )?(?:support )?ticket"
+    r"(?:\s*[:\-]\s*| (?:for|about|regarding) )(.+)", re.I
+)
+STATUS = re.compile(
+    r"(?:please )?(?:(?:what is|what's|check|show|track) )?"
+    r"(?:(?:the |my )?status (?:of |for )?)?(?:my )?ticket "
+    r"(?:(?:status|id|number) )?#?([1-9][0-9]{0,9})(?: status)?[?!.]*", re.I
+)
+
+
+def ticket_details(question: str) -> tuple[str, str] | None:
+    match = CREATE.fullmatch(question)
+    if not match:
+        return None
+    category, details = match.groups()
+    if not category:
+        hr = re.search(r"\b(hr|payroll|salary|leave|benefits|payslip)\b", details, re.I)
+        it = re.search(r"\b(vpn|laptop|wifi|wi-fi|printer|software|email|monitor)\b", details, re.I)
+        if bool(hr) == bool(it):
+            return None
+        category = "HR" if hr else "IT"
+    return category.upper(), details
+
+
 def route_question(question: str) -> tuple[str, str]:
+    status = STATUS.fullmatch(question)
+    if status and int(status[1]) <= 2147483647:
+        return "ticket", status[1]
+    if ticket_details(question):
+        return "ticket", "create"
     text = question.lower().rstrip("?.!")
     personal = EMPLOYEE_ID.sub("self", text).replace("self's", "my")
     personal = personal.replace("for self", "for me").replace("to self", "to me")
