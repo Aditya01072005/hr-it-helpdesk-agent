@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+pydantic-settings
+langgraph
+langchain-core
+langchain-google-genai
+langchain-ollama
+langchain-mcp-adapters
+mcp
+psycopg[binary]
+chromadb
+httpx
+pytest
+pytest-asyncio
