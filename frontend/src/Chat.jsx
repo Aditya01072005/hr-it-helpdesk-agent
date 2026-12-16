@@ -10,6 +10,7 @@ import {
   Square,
   Volume2,
   FileText,
+  ChevronDown,
   ArrowUpRight,
   LoaderCircle,
 } from "lucide-react";
@@ -63,10 +64,10 @@ function Welcome({ suggest }) {
         </span>
       </div>
       <h1>How can I help today?</h1>
-      <p className="mt-3 text-slate-500">
+      <p className="mt-2 text-slate-500">
         Ask about HR policies, your work details, or IT support.
       </p>
-      <div className="grid sm:grid-cols-2 gap-3 mt-8">
+      <div className="grid sm:grid-cols-2 gap-3 mt-5">
         {suggestions.map(([Icon, title, text, color]) => (
           <button className="suggest" key={title} onClick={() => suggest(text)}>
             <span className={"rounded-xl p-3 " + color}>
@@ -103,15 +104,18 @@ function Message({ item, voice }) {
         </div>
         <div className="bubble">{item.answer}</div>
         {item.sources.length > 0 && (
-          <div className="mt-4 grid gap-2 text-sm text-slate-600">
-            <strong>Sources</strong>
+          <details className="group mt-2 text-sm text-slate-600">
+            <summary className="inline-flex cursor-pointer items-center gap-1 rounded-lg bg-slate-100 px-3 py-1.5 font-medium hover:bg-indigo-50">
+              Sources ({item.sources.length})
+              <ChevronDown size={15} className="group-open:rotate-180" />
+            </summary>
             {item.sources.map((s, i) => (
-              <div className="flex items-center gap-2" key={i}>
+              <div className="mt-2 flex items-center gap-2" key={i}>
                 <FileText className="shrink-0" />
                 {[s.file, s.policy_id, s.section].filter(Boolean).join(" · ")}
               </div>
             ))}
-          </div>
+          </details>
         )}
       </div>
     </article>
@@ -161,7 +165,7 @@ export default function Chat({ messages, busy, voice, send }) {
           </div>
         )}
       </div>
-      <footer className="mx-auto w-full max-w-3xl px-4 pb-4 sm:pb-6">
+      <footer className="mx-auto w-full max-w-3xl shrink-0 px-4 pb-4">
         <div role="status" className="text-center text-sm mb-2 text-indigo-700">
           {notice ||
             (listening

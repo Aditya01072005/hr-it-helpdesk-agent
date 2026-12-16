@@ -154,14 +154,15 @@ header {
   flex: 1;
 }
 .welcome {
-  padding-block: 32px 56px;
+  flex-shrink: 0;
+  padding-block: 18px;
 }
 .signal {
   justify-content: center;
   position: relative;
-  height: 76px;
+  height: 70px;
   gap: 6px;
-  margin-bottom: 24px;
+  margin-bottom: 16px;
 }
 .signal i {
   width: 3px;
@@ -204,7 +205,7 @@ dialog {
   border-radius: 16px;
 }
 .suggest {
-  padding: 18px 16px;
+  padding: 12px 16px;
   gap: 14px;
   text-align: left;
   font-size: 15px;
@@ -317,7 +318,7 @@ dialog::backdrop {
     padding-left: 8px;
   }
   .welcome {
-    padding-block: 24px;
+    padding-block: 14px;
   }
   .suggest {
     padding: 10px 14px;
