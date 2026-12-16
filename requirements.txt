@@ -13,3 +13,4 @@ chromadb
 httpx
 pytest
 pytest-asyncio
+tokenizers==0.22.1
