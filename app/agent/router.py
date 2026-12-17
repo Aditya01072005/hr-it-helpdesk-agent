@@ -44,6 +44,36 @@ POLICY_TOPIC = (
     r"security incidents?|phishing|laptop replacement"
 )
 POLICY_RULES = (
+    # Extended HR and IT policy routing
+    r"(?:work from home|wfh|remote work)(?: policy)?"
+    r"(?:,? (?:including|and|with|covering) "
+    r"(?:the )?(?:core )?working hours)?",
+
+    r"(?:core )?working hours(?: for remote employees)?",
+
+    r"how many days (?:can|may) (?:i|we) work from home"
+    r"(?: per week)?",
+
+    r"(?:internet|travel|medical|course|training) "
+    r"reimbursement(?: policy| amount| limit)?",
+
+    r"how much (?:internet|travel|medical|course|training) "
+    r"reimbursement (?:can|may) (?:i|we|employees) claim"
+    r"(?: per month| per year)?",
+
+    r"how (?:do|can) (?:i|we) claim "
+    r"(?:internet|travel|medical|course|training) reimbursement",
+
+    r"(?:health insurance|medical insurance|learning allowance)"
+    r"(?: coverage| policy| amount| limit)?",
+
+    r"(?:annual|sick|casual) leave "
+    r"(?:carry forward|approval|eligibility|notice period)",
+
+    r"(?:password reset|account lockout|vpn access|"
+    r"software installation|hardware replacement|"
+    r"incident reporting)(?: policy| process| procedure| requirements)?",
+
     rf"(?:{POLICY_TOPIC})",
     rf"(?:{POLICY_TOPIC}|leaves?|laptops?|hr|it) "
     r"(?:policy|policies|rules|entitlement|approval|allowance|requirements|procedure)",
@@ -92,7 +122,8 @@ def route_question(question: str) -> tuple[str, str]:
         return "ticket", status[1]
     if ticket_details(question):
         return "ticket", "create"
-    text = question.lower().rstrip("?.!")
+    text = question.lower().strip().rstrip("?.!")
+    text = re.sub(r"^\d+[.)]\s+", "", text)
     personal = EMPLOYEE_ID.sub("self", text).replace("self's", "my")
     personal = personal.replace("for self", "for me").replace("to self", "to me")
     for field, pattern in PERSONAL_RULES.items():
