@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const synth = window.speechSynthesis;
@@ -11,6 +11,8 @@ const errors = {
 };
 
 export function useVoice() {
+  const original = useRef("");
+  const [phase, setPhase] = useState("");
   const recorder = useRef(null);
   const utterance = useRef(null);
   const enabled = useRef(Boolean(synth));
@@ -41,7 +43,9 @@ export function useVoice() {
       if (event.error) setNotice("Playback failed. Try replaying the answer.");
     };
     utterance.current = speech;
-    setSpeaking(true);
+    speech.onstart = () => {
+      if (utterance.current === speech) setSpeaking(true);
+    };
     synth.speak(speech);
   }
   function toggle() {
@@ -58,6 +62,7 @@ export function useVoice() {
   }
   function mic() {
     if (recorder.current) {
+      setPhase("Processing");
       recorder.current.stop();
       return;
     }
@@ -66,6 +71,7 @@ export function useVoice() {
       return setNotice(
         "Voice input is unavailable. Try Chrome or Edge, or type your message.",
       );
+    if (!spoken) original.current = draft;
     const recognition = new Recognition();
     recorder.current = recognition;
     recognition.lang = "en-IN";
@@ -75,6 +81,13 @@ export function useVoice() {
     let failed = false;
     setNotice("");
     setListening(true);
+    setPhase("Starting microphone");
+    recognition.onstart = () => {
+      if (recorder.current === recognition) setPhase("Listening");
+    };
+    recognition.onspeechend = () => {
+      if (recorder.current === recognition) setPhase("Processing");
+    };
     recognition.onresult = (event) => {
       if (recorder.current !== recognition) return;
       transcript = Array.from(event.results, (r) => r[0].transcript)
@@ -120,6 +133,11 @@ export function useVoice() {
     [],
   );
   return {
+    phase,
+    cancel() {
+      reset();
+      edit(original.current);
+    },
     draft,
     edit,
     spoken,

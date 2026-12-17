@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+﻿import { useEffect, useRef, useState } from "react";
 import {
-  AudioLines,
+  Moon,
+  Sun,
   PanelLeft,
   Plus,
   Ticket,
-  MessageSquare,
   Volume2,
   Square,
   X,
@@ -16,6 +16,8 @@ import Tickets from "./Tickets";
 import { request } from "./api";
 import { useVoice } from "./useVoice";
 
+import History from "./History";
+import { Mark } from "./Controls";
 function Auth({ close, login }) {
   const modal = useRef(null);
   const [error, setError] = useState("");
@@ -81,12 +83,37 @@ function Auth({ close, login }) {
 }
 
 export default function App() {
+  const [dark, setDark] = useState(() => {
+    try {
+      return localStorage.getItem("nova-theme") === "dark";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", dark);
+    try {
+      localStorage.setItem("nova-theme", dark ? "dark" : "light");
+    } catch {
+      /* Storage unavailable */
+    }
+  }, [dark]);
+  const [open, setOpen] = useState(() => window.innerWidth >= 768);
+  const [mobile, setMobile] = useState(() => window.innerWidth < 768);
+  useEffect(() => {
+    const media = matchMedia("(max-width:767px)");
+    function resize() {
+      setMobile(media.matches);
+      setOpen(!media.matches);
+    }
+    media.addEventListener("change", resize);
+    return () => media.removeEventListener("change", resize);
+  }, []);
   const [token, setToken] = useState("");
   const [auth, setAuth] = useState(false);
   const [offline, setOffline] = useState(false);
   const [busy, setBusy] = useState(false);
   const lock = useRef(false);
-  const [open, setOpen] = useState(() => window.innerWidth >= 768);
   const [chats, setChats] = useState([]);
   const [active, setActive] = useState(null);
   const tickets = active === "tickets";
@@ -163,6 +190,7 @@ export default function App() {
       setChats((prev) => [{ id, title: text, messages: [] }, ...prev]);
     }
     function append(item) {
+      item.time = Date.now();
       setChats((prev) =>
         prev.map((c) =>
           c.id === id ? { ...c, messages: [...c.messages, item] } : c,
@@ -194,93 +222,97 @@ export default function App() {
   }
   return (
     <div className="flex h-dvh">
-      {open && (
-        <>
+      <>
+        {" "}
+        {open && (
           <button
             className="fixed inset-0 bg-slate-900/25 z-10 md:hidden"
             aria-label="Dismiss sidebar"
             onClick={() => setOpen(false)}
           />
-          <aside
-            onKeyDown={(e) => {
-              if (e.key === "Escape") setOpen(false);
-            }}
-          >
-            <div className="flex items-center gap-2.5 mb-7">
-              <span className="mark">
-                <AudioLines />
-              </span>
-              <div>
-                <b className="text-xl tracking-tight">NovaDesk</b>
-                <div className="text-xs text-slate-500">
-                  AI-powered HR &amp; IT Helpdesk
-                </div>
+        )}{" "}
+        <aside
+          inert={!open}
+          className={open ? "" : "closed"}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") setOpen(false);
+          }}
+        >
+          <div className="flex items-center gap-2.5 mb-7">
+            <Mark />
+            <div>
+              <b className="text-xl tracking-tight">NovaDesk</b>
+              <div className="text-xs text-slate-500">
+                AI-powered HR &amp; IT Helpdesk
               </div>
-              <button
-                className="icon md:hidden"
-                aria-label="Close sidebar"
-                onClick={() => setOpen(false)}
-              >
-                <X />
-              </button>
             </div>
             <button
-              disabled={busy}
-              className="primary"
-              onClick={() => navigate(null)}
+              className="icon md:hidden"
+              aria-label="Close sidebar"
+              onClick={() => setOpen(false)}
             >
-              <Plus />
-              New Chat
+              <X />
+            </button>
+          </div>
+          <button
+            disabled={busy}
+            className="primary"
+            onClick={() => navigate(null)}
+          >
+            <Plus />
+            New Chat
+          </button>
+          <button
+            disabled={busy}
+            className={"nav mt-3 " + (tickets ? "selected" : "")}
+            onClick={() => navigate("tickets")}
+          >
+            <Ticket />
+            Tickets
+          </button>
+          <History
+            chats={chats}
+            active={active}
+            busy={busy}
+            navigate={navigate}
+            setChats={setChats}
+          />
+          <div className="border-t border-slate-200 pt-4">
+            <button
+              className="nav"
+              role="switch"
+              aria-checked={dark}
+              onClick={() => setDark(!dark)}
+            >
+              {dark ? <Sun /> : <Moon />} Dark mode
+              <span className="switch" />
             </button>
             <button
-              disabled={busy}
-              className={"nav mt-3 " + (tickets ? "selected" : "")}
-              onClick={() => navigate("tickets")}
+              className="nav"
+              role="switch"
+              aria-checked={voice.auto}
+              onClick={voice.toggle}
             >
-              <Ticket />
-              Tickets
+              <Volume2 />
+              Voice responses
+              <span className="switch" />
             </button>
-            <div className="border-t border-slate-200 mt-4 pt-6 px-3 mb-3 text-xs font-semibold tracking-widest text-slate-500 uppercase">
-              Recent chats
-            </div>
-            <nav className="flex-1 overflow-auto">
-              {!chats.length && (
-                <p className="px-3 text-sm text-slate-500">
-                  No conversations yet
-                </p>
-              )}
-              {chats.map((c) => (
-                <button
-                  className={"nav " + (c.id === active ? "selected" : "")}
-                  key={c.id}
-                  disabled={busy}
-                  onClick={() => navigate(c.id)}
-                >
-                  <MessageSquare />
-                  <span className="truncate">{c.title}</span>
-                </button>
-              ))}
-            </nav>
-            <div className="border-t border-slate-200 pt-4">
-              <button
-                className="nav"
-                role="switch"
-                aria-checked={voice.auto}
-                onClick={voice.toggle}
-              >
-                <Volume2 />
-                Voice responses
-                <span className="switch" />
-              </button>
-              <p className="flex items-center gap-2 text-xs text-slate-500 mt-4 px-3">
-                <ShieldCheck size={15} />
-                Chats stay in this session
-              </p>
-            </div>
-          </aside>
-        </>
-      )}
-      <main className="min-w-0 flex-1 flex flex-col">
+            <p className="flex items-center gap-2 text-xs text-slate-500 mt-4 px-3">
+              <span
+                className={
+                  "dot " + (offline ? "offline" : connected ? "online" : "")
+                }
+              />
+              {offline ? "Offline" : connected ? "Connected" : "Disconnected"}
+            </p>
+            <p className="flex items-center gap-2 text-xs text-slate-500 mt-3 px-3">
+              <ShieldCheck size={15} />
+              Chats stay in this session
+            </p>
+          </div>
+        </aside>
+      </>
+      <main inert={mobile && open} className="min-w-0 flex-1 flex flex-col">
         <header>
           <button
             className="icon"
@@ -335,7 +367,13 @@ export default function App() {
             connect={connect}
           />
         ) : (
-          <Chat messages={messages} busy={busy} voice={voice} send={send} />
+          <Chat
+            key={active}
+            messages={messages}
+            busy={busy}
+            voice={voice}
+            send={send}
+          />
         )}
       </main>
       {auth && (
@@ -351,3 +389,5 @@ export default function App() {
     </div>
   );
 }
+
+

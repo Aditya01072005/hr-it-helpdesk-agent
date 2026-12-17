@@ -1,7 +1,9 @@
-import { useState } from "react";
+﻿import { useState } from "react";
 import { Search, TicketPlus } from "lucide-react";
 
+import { CopyButton } from "./Controls";
 export default function Tickets({ api, busy, connected, connect }) {
+  const [creating, setCreating] = useState(true);
   const [result, setResult] = useState(null);
   const [error, setError] = useState("");
   async function submit(event, create) {
@@ -29,7 +31,39 @@ export default function Tickets({ api, busy, connected, connect }) {
         <p className="mt-2 text-slate-500">
           Track a request or get help from HR and IT.
         </p>
-        <form className="panel" onSubmit={(e) => submit(e, false)}>
+        <div className="tabs">
+          {[true, false].map((create) => (
+            <button
+              key={String(create)}
+              disabled={busy}
+              aria-pressed={create === creating}
+              onClick={() => {
+                if (create !== creating) {
+                  setCreating(create);
+                  setError("");
+                  setResult(null);
+                }
+              }}
+            >
+              {create ? (
+                <>
+                  <TicketPlus />
+                  Create Ticket
+                </>
+              ) : (
+                <>
+                  <Search />
+                  Track Ticket
+                </>
+              )}
+            </button>
+          ))}
+        </div>
+        <form
+          hidden={creating}
+          className="panel"
+          onSubmit={(e) => submit(e, false)}
+        >
           <label htmlFor="id">Check ticket status</label>
           <div className="flex gap-2 mt-3">
             <input
@@ -50,16 +84,19 @@ export default function Tickets({ api, busy, connected, connect }) {
         {result && (
           <div
             role="status"
-            className="my-4 bg-indigo-50 text-indigo-800 rounded-xl p-4"
+            className="receipt flex flex-wrap items-center gap-2 my-4 rounded-xl p-4"
           >
-            {result.create ? "Created " : ""}
-            {result.category} ticket #{result.ticket_id} · {result.status}
+            {result.create && <strong>Ticket created</strong>}
+            {result.category} ticket #{result.ticket_id}{" "}
+            <CopyButton label="Copy ticket ID" value={result.ticket_id} />
+            <span className="badge">{result.status}</span>
           </div>
         )}
-        <form className="panel grid gap-4" onSubmit={(e) => submit(e, true)}>
-          <h2 className="flex gap-2 items-center">
-            <TicketPlus /> Create ticket
-          </h2>
+        <form
+          hidden={!creating}
+          className="panel grid gap-4"
+          onSubmit={(e) => submit(e, true)}
+        >
           <label>
             Category
             <select name="category" required defaultValue="">
