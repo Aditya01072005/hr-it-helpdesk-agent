@@ -13,3 +13,5 @@ dist/
 *.wav
 *.mp3
 .vscode/
+
+test_results.txt
