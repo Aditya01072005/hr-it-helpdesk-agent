@@ -1,0 +1,47 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL is required}
+      HELPDESK_API_TOKEN: ${HELPDESK_API_TOKEN:?API token is required}
+      DEMO_EMPLOYEE_ID: ${DEMO_EMPLOYEE_ID:-E102}
+      LLM_PROVIDER: ollama
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:4b}
+      CHROMA_PATH: /app/data/vector_store
+      RAG_TOP_K: ${RAG_TOP_K:-6}
+      RAG_MIN_SCORE: ${RAG_MIN_SCORE:-0.30}
+      TICKET_PROVIDER: mock
+    volumes:
+      - chroma_data:/app/data/vector_store
+      - embedding_cache:/root/.cache/chroma
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import os,httpx; r=httpx.get('http://127.0.0.1:8000/health',headers={'Authorization':'Bearer '+os.environ['HELPDESK_API_TOKEN']}); r.raise_for_status()"
+      interval: 20s
+      timeout: 10s
+      retries: 5
+      start_period: 180s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:5173:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  chroma_data:
+  embedding_cache:

@@ -42,7 +42,14 @@ async def _call_tool(name: str, arguments: dict, identity: str) -> dict:
     server = StdioServerParameters(
         command=sys.executable,
         args=[str(SERVER)],
-        env={"DEMO_EMPLOYEE_ID": identity},
+        env={
+            "DEMO_EMPLOYEE_ID": identity,
+            **(
+                {"DATABASE_URL": os.environ["DATABASE_URL"]}
+                if os.getenv("DATABASE_URL")
+                else {}
+            ),
+        },
     )
     with open(os.devnull, "w") as errors:
         async with stdio_client(server, errlog=errors) as (read, write):

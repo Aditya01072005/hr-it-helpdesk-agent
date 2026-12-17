@@ -1,0 +1,14 @@
+.git
+.venv
+.env
+.env.*
+.vscode
+**/__pycache__
+**/*.pyc
+.pytest_cache
+data/vector_store
+.chroma
+frontend
+*.log
+*.wav
+*.mp3
